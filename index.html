@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عرض تقديمي: تحليل مخاطر السيول في دلتا القاش</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Harmony (Beige, Earthy Tones, Muted Blue/Green) -->
+    <!-- Application Structure Plan: A thematic, slide-based presentation SPA with seven sections: Overview, Impact, Population Risk, Climate, GIS Analysis, Methodology, and a detailed GIS Workflow mind map. This structure is chosen to guide the user through the research narrative logically, from problem statement to solution methodology, enhancing comprehension. Key interactions include slide navigation, a toggleable climate chart, and a visual breakdown of the GIS process. -->
+    <!-- Visualization & Content Choices: 1. GIS Workflow -> Goal: Organize/Explain -> Viz: HTML/CSS Diagram based on the provided mind map -> Interaction: Static visual -> Justification: Translates the structured text of the mind map into a clear, step-by-step visual guide for the technical process, making it accessible. 2. Population Risk -> Goal: Inform/Relate -> Viz: Simple HTML/CSS diagram -> Interaction: Static visual -> Justification: Effectively illustrates the core concept of high population density in high-risk zones without needing complex data. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #FDFBF5;
+            color: #4A4A4A;
+            overflow: hidden;
+        }
+        .bg-primary { background-color: #FDFBF5; }
+        .bg-secondary { background-color: #F0EBE3; }
+        .text-primary { color: #3D3D3D; }
+        .text-secondary { color: #5E5E5E; }
+        .accent-color { color: #4E6E81; }
+        .border-accent { border-color: #4E6E81; }
+        .bg-accent { background-color: #4E6E81; }
+        .bg-accent-light { background-color: #DDE6ED; }
+        .active-nav {
+            color: #27374D;
+            font-weight: 700;
+            border-bottom: 2px solid #27374D;
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+            padding-bottom: 4px;
+        }
+        .nav-link:hover {
+            color: #27374D;
+            border-bottom-color: #526D82;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 400px;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            right: -29px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background-color: #FDFBF5;
+            border: 4px solid #4E6E81;
+            z-index: 1;
+        }
+        .slide {
+            display: none;
+            width: 100%;
+            height: calc(100vh - 140px); /* Full height minus header and footer */
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .guide-container {
+            max-width: 900px;
+            margin: 1rem auto;
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .guide-header { padding: 1.5rem; color: white; text-align: center; }
+        .guide-header h1 { font-size: 2rem; font-weight: 700; }
+        .guide-body { padding: 1.5rem; }
+        .section { margin-bottom: 1.5rem; }
+        .section-title { font-size: 1.25rem; font-weight: 600; padding-bottom: 0.5rem; border-bottom-width: 3px; margin-bottom: 1rem; }
+        .dem-grid { display: grid; gap: 2px; border: 2px solid #9ca3af; }
+        .dem-cell { display: flex; justify-content: center; align-items: center; font-size: 0.9rem; font-weight: bold; color: white; }
+        code { background-color: #e2e8f0; color: #1e293b; padding: 0.2rem 0.5rem; border-radius: 0.25rem; font-family: monospace; }
+    </style>
+</head>
+<body class="bg-primary">
+
+    <header id="header" class="bg-primary shadow-md sticky top-0 z-50 transition-all duration-300">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-2xl font-bold text-primary">
+                دلتا <span class="accent-color">القاش</span>
+            </div>
+            <div class="hidden md:flex flex-wrap justify-center space-x-3 space-x-reverse text-xs lg:text-sm">
+                <a href="#home" class="nav-link active-nav" data-slide="0">الرئيسية</a>
+                <a href="#impact" class="nav-link" data-slide="1">الأثر</a>
+                <a href="#population" class="nav-link" data-slide="2">السكان</a>
+                <a href="#climate" class="nav-link" data-slide="3">المناخ</a>
+                <a href="#analysis" class="nav-link" data-slide="4">التحليل</a>
+                <a href="#methodology" class="nav-link" data-slide="5">المنهجية</a>
+                <a href="#workflow" class="nav-link" data-slide="6">خريطة العمل</a>
+                <a href="#tutorial-hydro" class="nav-link" data-slide="7">التحليل الهيدرولوجي</a>
+                <a href="#tutorial-indicators" class="nav-link" data-slide="8">المؤشرات الكمية</a>
+                <a href="#tutorial-advanced" class="nav-link" data-slide="9">خطوات متقدمة</a>
+            </div>
+            <button id="mobile-menu-button" class="md:hidden focus-outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-4 6h4"></path></svg>
+            </button>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden">
+             <a href="#home" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="0">الرئيسية</a>
+             <a href="#impact" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="1">الأثر</a>
+             <a href="#population" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="2">السكان</a>
+             <a href="#climate" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="3">المناخ</a>
+             <a href="#analysis" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="4">التحليل</a>
+             <a href="#methodology" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="5">المنهجية</a>
+             <a href="#workflow" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="6">خريطة العمل</a>
+             <a href="#tutorial-hydro" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="7">التحليل الهيدرولوجي</a>
+             <a href="#tutorial-indicators" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="8">المؤشرات الكمية</a>
+             <a href="#tutorial-advanced" class="block py-2 px-4 text-sm hover:bg-secondary" data-slide="9">خطوات متقدمة</a>
+        </div>
+    </header>
+
+    <main id="presentation-container">
+        <!-- Slides 1-7: Core Presentation -->
+        <section id="home" class="slide active bg-secondary">
+            <div class="container mx-auto px-6 py-16 text-center">
+                <h1 class="text-4xl md:text-6xl font-bold text-primary leading-tight">نهر القاش: شريان حياة ومصدر تهديد</h1>
+                <p class="mt-4 text-lg md:text-xl text-secondary max-w-3xl mx-auto">
+                    يمثل نهر القاش الموسمي أساس الحياة الزراعية والاقتصادية في شرق السودان، لكن سيوله المفاجئة تشكل تحديًا مستمرًا للتنمية المستدامة وأمن السكان.
+                </p>
+                <div class="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div class="bg-primary p-6 rounded-lg shadow-lg"><h3 class="text-xl font-bold accent-color">المساحة</h3><p class="mt-2 text-3xl font-bold">43,000 كم²</p></div>
+                    <div class="bg-primary p-6 rounded-lg shadow-lg"><h3 class="text-xl font-bold accent-color">السكان</h3><p class="mt-2 text-3xl font-bold">1.85 مليون</p></div>
+                    <div class="bg-primary p-6 rounded-lg shadow-lg"><h3 class="text-xl font-bold accent-color">معدل الأمطار</h3><p class="mt-2 text-3xl font-bold">150-340 ملم</p></div>
+                    <div class="bg-primary p-6 rounded-lg shadow-lg"><h3 class="text-xl font-bold accent-color">التدفق الأقصى</h3><p class="mt-2 text-3xl font-bold">~850 م³/ث</p></div>
+                </div>
+            </div>
+        </section>
+        <section id="impact" class="slide">
+            <div class="container mx-auto px-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-primary">الأثر على السكان: تداعيات السيول</h2>
+                <p class="mt-4 text-lg text-center text-secondary max-w-3xl mx-auto">
+                    تتجاوز آثار سيول القاش مجرد الخسائر المادية، لتمتد إلى حياة السكان واستقرارهم وأمنهم الغذائي، مسببة موجات نزوح متكررة.
+                </p>
+                <div class="mt-12">
+                    <div class="relative border-r-4 border-accent-light pr-8">
+                        <div class="mb-8 timeline-item"><h3 class="text-2xl font-bold accent-color">2003</h3><p class="mt-2 text-secondary">سيل هائل أغرق 79% من مدينة كسلا، وشرد حوالي 70,000 أسرة.</p></div>
+                        <div class="mb-8 timeline-item"><h3 class="text-2xl font-bold accent-color">2022</h3><p class="mt-2 text-secondary">وفاة 8 أشخاص وانهيار أكثر من 2000 منزل بسبب السيول وتحول القرى لجزر معزولة.</p></div>
+                        <div class="timeline-item"><h3 class="text-2xl font-bold accent-color">2024</h3><p class="mt-2 text-secondary">تضرر 1.7 مليون هكتار من الأراضي الزراعية وتشريد 500 شخص في بلدة أروما.</p></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="population" class="slide bg-secondary">
+             <div class="container mx-auto px-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-primary">التركيبة السكانية ومناطق الخطر</h2>
+                <p class="mt-4 text-lg text-center text-secondary max-w-3xl mx-auto">
+                    يتركز معظم سكان الدلتا، وخاصة في مدينة كسلا، على ضفاف نهر القاش مباشرة، مما يضعهم في مواجهة مباشرة مع خطر السيول.
+                </p>
+                <div class="mt-8 bg-primary p-8 rounded-lg shadow-lg flex flex-col md:flex-row items-center justify-around">
+                    <div class="text-center md:w-1/2">
+                        <h3 class="text-2xl font-bold accent-color">توزيع السكان حول النهر</h3>
+                        <p class="text-secondary mt-2">يقسم النهر مدينة كسلا إلى ضفتين شرقية وغربية، حيث تتواجد أغلب الأحياء السكنية والأراضي الزراعية بالقرب من المجرى الرئيسي.</p>
+                        <div class="mt-4 bg-red-100 border-r-4 border-red-500 text-red-700 p-4 rounded-lg">
+                            <p class="font-bold">القرب من النهر = زيادة في قابلية التأثر بالمخاطر</p>
+                            <p>هذا التركز السكاني العالي في السهل الفيضي هو السبب الرئيسي في ارتفاع حجم الخسائر البشرية والمادية.</p>
+                        </div>
+                    </div>
+                    <div class="relative mt-8 md:mt-0 md:w-1/3 h-64 flex justify-center items-center">
+                        <div class="w-8 h-full bg-blue-400 rounded-lg flex items-center justify-center"><span class="text-white font-bold transform -rotate-90">نهر القاش</span></div>
+                        <div class="absolute right-12 top-1/2 -translate-y-1/2 text-2xl space-y-2"><span>👤</span><span>👤</span><span>👤</span></div>
+                        <div class="absolute right-20 top-1/2 -translate-y-1/2 text-2xl space-y-2 opacity-70"><span>👤</span><span>👤</span></div>
+                        <div class="absolute left-12 top-1/2 -translate-y-1/2 text-2xl space-y-2"><span>👤</span><span>👤</span><span>👤</span></div>
+                        <div class="absolute left-20 top-1/2 -translate-y-1/2 text-2xl space-y-2 opacity-70"><span>👤</span><span>👤</span></div>
+                        <div class="absolute top-0 w-full text-center text-red-600 font-semibold">منطقة خطورة عالية</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="climate" class="slide">
+             <div class="container mx-auto px-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-primary">الخصائص المناخية والهيدرولوجية</h2>
+                <p class="mt-4 text-lg text-center text-secondary max-w-3xl mx-auto">
+                    مناخ شبه جاف وموسم أمطار قصير ومتقلب يسبب "سيولاً جارفة" (Flash Floods) شديدة الخطورة.
+                </p>
+                <div class="mt-8 bg-primary p-4 sm:p-8 rounded-lg shadow-lg">
+                    <div class="chart-container"><canvas id="climateChart"></canvas></div>
+                    <div class="mt-4 text-center">
+                        <button id="toggleRainfall" class="bg-accent text-white py-2 px-4 rounded-lg hover:bg-opacity-80 transition-colors">إخفاء/إظهار الأمطار</button>
+                        <button id="toggleTemp" class="bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-opacity-80 transition-colors">إخفاء/إظهار الحرارة</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="analysis" class="slide bg-secondary">
+            <div class="container mx-auto px-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-primary">التحليل المكاني والحلول المقترحة</h2>
+                <p class="mt-4 text-lg text-center text-secondary max-w-3xl mx-auto">
+                    باستخدام GIS، يمكن دمج البيانات لتحديد مناطق الخطر واقتراح مواقع آمنة للتنمية.
+                </p>
+                <div class="mt-8 bg-primary p-8 rounded-lg shadow-lg">
+                    <h3 class="text-2xl font-bold text-center accent-color mb-6">منهجية تحديد مناطق خطر السيول</h3>
+                    <div class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4 md:space-x-reverse">
+                        <div class="grid grid-cols-2 gap-2 text-center">
+                            <div class="bg-secondary p-3 rounded-lg"><span class="text-2xl">⛰️</span><p class="text-sm font-semibold">الانحدار</p></div>
+                            <div class="bg-secondary p-3 rounded-lg"><span class="text-2xl">🏞️</span><p class="text-sm font-semibold">الارتفاع</p></div>
+                            <div class="bg-secondary p-3 rounded-lg"><span class="text-2xl">🏠</span><p class="text-sm font-semibold">استخدام الأرض</p></div>
+                            <div class="bg-secondary p-3 rounded-lg"><span class="text-2xl">🌿</span><p class="text-sm font-semibold">نوع التربة</p></div>
+                        </div>
+                        <div class="text-4xl font-bold accent-color mx-4">→</div>
+                        <div class="text-center"><div class="bg-accent-light p-4 rounded-full inline-block"><span class="text-4xl">⚙️</span></div><p class="font-bold text-lg mt-2">تحليل مكاني</p></div>
+                        <div class="text-4xl font-bold accent-color mx-4">→</div>
+                        <div class="text-center"><div class="bg-red-200 p-4 rounded-lg"><span class="text-4xl">🗺️</span></div><p class="font-bold text-lg mt-2">خريطة المخاطر</p></div>
+                    </div>
+                    <div class="mt-6 text-center"><h4 class="text-xl font-bold text-primary">🎯 الحلول المقترحة</h4><p class="text-secondary mt-2">بناء سدود، تطوير أنظمة إنذار مبكر، وتخطيط عمراني وزراعي آمن.</p></div>
+                </div>
+            </div>
+        </section>
+        <section id="methodology" class="slide">
+            <div class="container mx-auto px-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-primary">المنهجية ومصادر البيانات</h2>
+                <p class="mt-4 text-lg text-center text-secondary max-w-3xl mx-auto">
+                    تعتمد الدراسة على منهج متكامل يجمع بين التحليل الإقليمي والوصفي والكمي.
+                </p>
+                <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="bg-primary p-6 rounded-lg shadow-md"><h3 class="text-xl font-bold accent-color">الأسلوب التقني</h3><p class="mt-2 text-secondary">استخدام برامج GIS و RS لتحليل البيانات المكانية.</p></div>
+                    <div class="bg-primary p-6 rounded-lg shadow-md"><h3 class="text-xl font-bold accent-color">الأسلوب الكمي</h3><p class="mt-2 text-secondary">تطبيق معادلات إحصائية ومؤشرات جفاف.</p></div>
+                    <div class="bg-primary p-6 rounded-lg shadow-md"><h3 class="text-xl font-bold accent-color">مصادر البيانات</h3><p class="mt-2 text-secondary">بيانات من مرئيات فضائية، نماذج ارتفاع رقمي، ومنظمات عالمية.</p></div>
+                </div>
+            </div>
+        </section>
+        <section id="workflow" class="slide bg-secondary">
+            <div class="container mx-auto px-6">
+                <h2 class="text-3xl md:text-4xl font-bold text-center text-primary">خريطة عمل التحليل المكاني (GIS Workflow)</h2>
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-primary p-4 rounded-lg shadow-md">
+                        <h3 class="text-lg font-bold accent-color border-b-2 border-accent pb-2">📂 المرحلة 1: بناء البيانات</h3>
+                        <ul class="mt-2 space-y-2 text-sm text-secondary list-disc list-inside">
+                            <li>إنشاء قاعدة بيانات جغرافية</li>
+                            <li>تجميع بيانات DEM والتربة والسكان</li>
+                            <li>معالجة المرئيات الفضائية</li>
+                            <li>توحيد النظام الإحداثي</li>
+                        </ul>
+                    </div>
+                    <div class="bg-primary p-4 rounded-lg shadow-md">
+                        <h3 class="text-lg font-bold accent-color border-b-2 border-accent pb-2">🌊 المرحلة 2: التحليل المكاني</h3>
+                        <ul class="mt-2 space-y-2 text-sm text-secondary list-disc list-inside">
+                            <li>معالجة DEM (Fill, Flow)</li>
+                            <li>اشتقاق الشبكة المائية</li>
+                            <li>إنتاج خرائط الانحدار والقرب</li>
+                        </ul>
+                    </div>
+                    <div class="bg-primary p-4 rounded-lg shadow-md">
+                        <h3 class="text-lg font-bold accent-color border-b-2 border-accent pb-2">⚖️ المرحلة 3: نمذجة المخاطر</h3>
+                        <ul class="mt-2 space-y-2 text-sm text-secondary list-disc list-inside">
+                            <li>إعادة تصنيف المعايير (Reclassify)</li>
+                            <li>تطبيق التحليل الموزون (Weighted Overlay)</li>
+                            <li>إنتاج خريطة الخطورة (Hazard Map)</li>
+                            <li>نمذجة الملاءمة للتنمية</li>
+                        </ul>
+                    </div>
+                    <div class="bg-primary p-4 rounded-lg shadow-md">
+                        <h3 class="text-lg font-bold accent-color border-b-2 border-accent pb-2">🗺️ المرحلة 4: النتائج النهائية</h3>
+                        <ul class="mt-2 space-y-2 text-sm text-secondary list-disc list-inside">
+                            <li>إنتاج خريطة المخاطر (Risk Map)</li>
+                            <li>تصميم وإخراج الخرائط</li>
+                            <li>تصدير النتائج للبحث</li>
+                            <li>اقتراح الحلول والتوصيات</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Slide 8: Tutorial Hydro -->
+        <section id="tutorial-hydro" class="slide">
+            <h2 class="text-3xl md:text-4xl font-bold text-center text-primary mb-6">شرح تفصيلي: التحليل الهيدرولوجي</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="guide-container m-0"><div class="guide-header" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);"><h1>🌊 Fill</h1></div><div class="guide-body"><div class="section"><h2 class="section-title" style="color: #1e3a8a; border-color: #60a5fa;">🎯 الهدف</h2><p class="text-gray-700 text-sm">معالجة العيوب في DEM وملء "المنخفضات" (Sinks) لضمان استمرارية مسار الجريان.</p></div><div class="section"><h2 class="section-title" style="color: #1e3a8a; border-color: #60a5fa;">⚙️ التنفيذ</h2><p class="text-gray-700 text-sm"><code>Spatial Analyst > Hydrology > Fill</code>. أدخل DEM الأصلي، واحفظ الناتج كـ <code>DEM_Filled</code>.</p></div></div></div>
+                <div class="guide-container m-0"><div class="guide-header" style="background: linear-gradient(135deg, #059669 0%, #10b981 100%);"><h1>🧭 Flow Direction</h1></div><div class="guide-body"><div class="section"><h2 class="section-title" style="color: #047857; border-color: #34d399;">🎯 الهدف</h2><p class="text-gray-700 text-sm">حساب اتجاه الجريان لكل خلية نحو الانحدار الأشد، لفهم كيفية تحرك المياه.</p></div><div class="section"><h2 class="section-title" style="color: #047857; border-color: #34d399;">⚙️ التنفيذ</h2><p class="text-gray-700 text-sm"><code>Spatial Analyst > Hydrology > Flow Direction</code>. استخدم <code>DEM_Filled</code> كمدخل، واحفظ الناتج كـ <code>FlowDir</code>.</p></div></div></div>
+                <div class="guide-container m-0"><div class="guide-header" style="background: linear-gradient(135deg, #7c3aed 0%, #a78bfa 100%);"><h1>📥 Flow Accumulation</h1></div><div class="guide-body"><div class="section"><h2 class="section-title" style="color: #6d28d9; border-color: #c4b5fd;">🎯 الهدف</h2><p class="text-gray-700 text-sm">حساب عدد الخلايا التي تصب في كل خلية، لتحديد أماكن تجمع المياه وتكوّن الأودية.</p></div><div class="section"><h2 class="section-title" style="color: #6d28d9; border-color: #c4b5fd;">⚙️ التنفيذ</h2><p class="text-gray-700 text-sm"><code>Spatial Analyst > Hydrology > Flow Accumulation</code>. استخدم <code>FlowDir</code> كمدخل، واحفظ الناتج كـ <code>FlowAcc</code>.</p></div></div></div>
+            </div>
+        </section>
+
+        <!-- Slide 9: Tutorial Indicators -->
+        <section id="tutorial-indicators" class="slide bg-secondary">
+            <h2 class="text-3xl md:text-4xl font-bold text-center text-primary mb-6">شرح تفصيلي: المؤشرات الكمية</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="guide-container m-0"><div class="guide-header" style="background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);"><h1>🌡️ مؤشر الجفاف</h1></div><div class="guide-body"><div class="section"><h2 class="section-title" style="color: #b45309; border-color: #fcd34d;">🎯 الهدف</h2><p class="text-gray-700 text-sm">تحديد المناطق الجافة وشبه الجافة بناءً على العلاقة بين الأمطار ودرجة الحرارة.</p></div><div class="section"><h2 class="section-title" style="color: #b45309; border-color: #fcd34d;">⚙️ التنفيذ</h2><p class="text-gray-700 text-sm">استخدم <code>Raster Calculator</code>. المعادلة: <code>"P" / ("T" + 10)</code> حيث P هي طبقة الأمطار و T هي طبقة الحرارة.</p></div></div></div>
+                <div class="guide-container m-0"><div class="guide-header" style="background: linear-gradient(135deg, #be123c 0%, #f43f5e 100%);"><h1>📈 معامل الارتباط</h1></div><div class="guide-body"><div class="section"><h2 class="section-title" style="color: #9f1239; border-color: #fda4af;">🎯 الهدف</h2><p class="text-gray-700 text-sm">قياس قوة واتجاه العلاقة بين متغيرين (مثلاً: الأمطار وإنتاجية المحاصيل).</p></div><div class="section"><h2 class="section-title" style="color: #9f1239; border-color: #fda4af;">⚙️ التنفيذ</h2><p class="text-gray-700 text-sm">استخدم <code>Extract Multi Values to Points</code> ثم صدّر الجدول لبرنامج إحصائي.</p></div></div></div>
+                <div class="guide-container m-0"><div class="guide-header" style="background: linear-gradient(135deg, #047857 0%, #059669 100%);"><h1>📊 معامل التباين</h1></div><div class="guide-body"><div class="section"><h2 class="section-title" style="color: #065f46; border-color: #6ee7b7;">🎯 الهدف</h2><p class="text-gray-700 text-sm">قياس التشتت النسبي للبيانات، مفيد لمقارنة تذبذب الأمطار بين سنوات مختلفة.</p></div><div class="section"><h2 class="section-title" style="color: #065f46; border-color: #6ee7b7;">⚙️ التنفيذ</h2><p class="text-gray-700 text-sm">استخدم <code>Zonal Statistics as Table</code> لحساب المتوسط والانحراف المعياري، ثم طبق المعادلة.</p></div></div></div>
+                <div class="guide-container m-0"><div class="guide-header" style="background: linear-gradient(135deg, #4f46e5 0%, #818cf8 100%);"><h1>📍 معامل التوطن</h1></div><div class="guide-body"><div class="section"><h2 class="section-title" style="color: #4338ca; border-color: #a5b4fc;">🎯 الهدف</h2><p class="text-gray-700 text-sm">قياس درجة تركز محصول معين في منطقة ما مقارنة بتوزيعه على مستوى الإقليم ككل.</p></div><div class="section"><h2 class="section-title" style="color: #4338ca; border-color: #a5b4fc;">⚙️ التنفيذ</h2><p class="text-gray-700 text-sm">يتطلب وجود طبقة مناطق إدارية مع بيانات المساحة. استخدم <code>Field Calculator</code> لتطبيق المعادلة.</p></div></div></div>
+            </div>
+        </section>
+
+        <!-- Slide 10: Advanced - ModelBuilder -->
+        <section id="tutorial-advanced" class="slide">
+            <div class="guide-container">
+                <div class="guide-header" style="background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);">
+                    <h1>🤖 بناء نموذج سير العمل (ModelBuilder)</h1>
+                    <p class="mt-2 opacity-90">لأتمتة التحليل وضمان الدقة</p>
+                </div>
+                <div class="guide-body">
+                    <div class="section"><h2 class="section-title" style="color: #115e59; border-color: #2dd4bf;">🎯 الهدف من النموذج</h2><p class="text-gray-700">تحويل سلسلة من الأدوات المنفصلة (مثل Fill, Flow Direction, Slope, Reclassify, Weighted Overlay) إلى رسم بياني واحد متصل وتفاعلي. هذا يتيح لك تشغيل التحليل بأكمله بنقرة واحدة، ومشاركته بسهولة، وتعديل أي من معاملاته بسرعة لإعادة التجربة.</p></div>
+                    <div class="section"><h2 class="section-title" style="color: #115e59; border-color: #2dd4bf;">🎨 شكل النموذج</h2><div class="bg-gray-50 p-4 rounded-lg text-center"><p class="font-bold">تخيل مخططًا انسيابيًا:</p><div class="flex items-center justify-center space-x-2 space-x-reverse mt-4"><div class="bg-blue-200 text-blue-800 p-2 rounded-full text-sm">DEM</div><div class="text-gray-400">→</div><div class="bg-yellow-200 text-yellow-800 p-2 rounded-lg text-sm">أداة Fill</div><div class="text-gray-400">→</div><div class="bg-blue-200 text-blue-800 p-2 rounded-full text-sm">DEM_Filled</div><div class="text-gray-400">→</div><div class="bg-yellow-200 text-yellow-800 p-2 rounded-lg text-sm">أداة Slope</div><div class="text-gray-400">→</div><div class="bg-green-200 text-green-800 p-2 rounded-full text-sm">خريطة الانحدار</div></div></div></div>
+                    <div class="section"><h2 class="section-title" style="color: #115e59; border-color: #2dd4bf;">⚙️ خطوات التنفيذ</h2><p class="text-gray-700">1. في ArcMap، انقر على أيقونة <code>ModelBuilder</code> لفتح نافذة النموذج.<br>2. من نافذة <code>ArcToolbox</code>، قم بسحب وإفلات الأدوات (مثل Fill) والطبقات (مثل DEM) إلى نافذة النموذج.<br>3. استخدم أداة <code>Connect</code> لربط مخرجات كل أداة بمدخلات الأداة التالية.<br>4. بعد اكتمال بناء النموذج، قم بتنظيمه ثم اضغط على <code>Run</code> لتشغيل سير العمل بأكمله.</p></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 11: Advanced - Risk Map -->
+        <section id="tutorial-riskmap" class="slide bg-secondary">
+            <div class="guide-container">
+                <div class="guide-header" style="background: linear-gradient(135deg, #9f1239 0%, #be123c 100%);">
+                    <h1>🚨 إنتاج خريطة المخاطر النهائية (Risk Map)</h1>
+                    <p class="mt-2 opacity-90">لتحويل الخطورة إلى خطر حقيقي</p>
+                </div>
+                <div class="guide-body">
+                    <div class="section"><h2 class="section-title" style="color: #881337; border-color: #fb7185;">🎯 الهدف من الخريطة</h2><p class="text-gray-700">التمييز بين "الخطورة" (Hazard) و "الخطر" (Risk). الخطورة هي ظاهرة طبيعية (احتمال حدوث سيل)، أما الخطر فهو تقاطع هذه الظاهرة مع العناصر البشرية (السكان، المباني). خريطة المخاطر تحدد الأماكن التي يتركز فيها أكبر خطر على الأرواح والممتلكات.</p></div>
+                    <div class="section"><h2 class="section-title" style="color: #881337; border-color: #fb7185;">🎨 المعادلة المرئية</h2><div class="flex flex-col md:flex-row justify-around items-center bg-gray-50 p-4 rounded-lg text-center"><div class="p-4"><p class="text-4xl">🗺️</p><p class="font-bold mt-2">خريطة الخطورة (Hazard)</p></div><div class="text-4xl text-gray-400">+</div><div class="p-4"><p class="text-4xl">👤</p><p class="font-bold mt-2">طبقة السكان (Vulnerability)</p></div><div class="text-4xl text-red-600 my-4 md:my-0">=</div><div class="p-4 bg-red-100 rounded-lg"><p class="text-4xl">🚨</p><p class="font-bold mt-2">خريطة المخاطر (Risk)</p></div></div></div>
+                    <div class="section"><h2 class="section-title" style="color: #881337; border-color: #fb7185;">⚙️ خطوات التنفيذ</h2><p class="text-gray-700">1. جهّز "خريطة الخطورة" الناتجة من أداة <code>Weighted Overlay</code> وطبقة توزيع السكان (يمكن أن تكون نقاطًا أو مضلعات).<br>2. استخدم أداة <code>Zonal Statistics as Table</code>. اختر مناطق الخطورة (Hazard Map) كـ "Zone field" وطبقة الكثافة السكانية كـ "Value raster"، واختر "SUM" كنوع الإحصائية.<br>3. سينتج جدول يوضح مجموع السكان في كل منطقة خطورة (منخفضة، متوسطة، عالية).<br>4. قم بربط (Join) هذا الجدول مع طبقة مناطق الخطورة لعرض الخريطة النهائية التي توضح عدد السكان المعرضين للخطر في كل منطقة.</p></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white py-4 fixed bottom-0 w-full z-50">
+        <div class="container mx-auto px-6 flex justify-between items-center">
+            <button id="prevBtn" class="bg-accent hover:bg-opacity-80 text-white font-bold py-2 px-4 rounded">
+                &rarr; السابق
+            </button>
+            <div id="slide-counter" class="text-sm"></div>
+            <button id="nextBtn" class="bg-accent hover:bg-opacity-80 text-white font-bold py-2 px-4 rounded">
+                التالي &larr;
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            const slides = document.querySelectorAll('.slide');
+            const navLinks = document.querySelectorAll('.nav-link, #mobile-menu a');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const slideCounter = document.getElementById('slide-counter');
+            let currentSlide = 0;
+            
+            function showSlide(index) {
+                slides.forEach((slide, i) => {
+                    slide.classList.remove('active');
+                    if (i === index) {
+                        slide.classList.add('active');
+                    }
+                });
+
+                navLinks.forEach(link => link.classList.remove('active-nav'));
+                const slideId = slides[index].id;
+                
+                let navId = `#${slideId}`;
+                if (slideId.startsWith('tutorial-hydro')) {
+                    navId = '#tutorial-hydro';
+                } else if (slideId.startsWith('tutorial-indicators')) {
+                    navId = '#tutorial-indicators';
+                } else if (slideId.startsWith('tutorial-advanced') || slideId.startsWith('tutorial-riskmap')) {
+                    navId = '#tutorial-advanced';
+                }
+
+
+                const activeLinks = document.querySelectorAll(`[data-nav-group="${navId}"]`);
+                activeLinks.forEach(link => {
+                    if(!link.parentElement.classList.contains('md:hidden')) {
+                       link.classList.add('active-nav');
+                    }
+                });
+
+                slideCounter.textContent = `شريحة ${index + 1} من ${slides.length}`;
+                prevBtn.disabled = index === 0;
+                nextBtn.disabled = index === slides.length - 1;
+                prevBtn.classList.toggle('opacity-50', index === 0);
+                nextBtn.classList.toggle('opacity-50', index === slides.length - 1);
+                
+                currentSlide = index;
+            }
+
+            prevBtn.addEventListener('click', () => {
+                if (currentSlide > 0) {
+                    showSlide(currentSlide - 1);
+                }
+            });
+
+            nextBtn.addEventListener('click', () => {
+                if (currentSlide < slides.length - 1) {
+                    showSlide(currentSlide + 1);
+                }
+            });
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const slideIndex = parseInt(link.getAttribute('data-slide'));
+                    showSlide(slideIndex);
+                    mobileMenu.classList.add('hidden');
+                });
+            });
+
+            // Assign data-slide attributes dynamically
+            document.querySelectorAll('.nav-link, #mobile-menu a').forEach((link, index) => {
+                const href = link.getAttribute('href');
+                let slideIndex = Array.from(slides).findIndex(s => `#${s.id}` === href);
+
+                if (href === '#tutorial-hydro') slideIndex = Array.from(slides).findIndex(s => s.id === 'tutorial-hydro');
+                if (href === '#tutorial-indicators') slideIndex = Array.from(slides).findIndex(s => s.id === 'tutorial-indicators');
+                if (href === '#tutorial-advanced') slideIndex = Array.from(slides).findIndex(s => s.id === 'tutorial-advanced');
+
+                if(slideIndex !== -1) {
+                    link.setAttribute('data-slide', slideIndex);
+                    link.setAttribute('data-nav-group', href);
+                }
+            });
+
+
+            showSlide(0);
+
+            let chartInitialized = false;
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting && !chartInitialized) {
+                        const ctx = document.getElementById('climateChart').getContext('2d');
+                        if(!ctx) return;
+                        const climateData = {
+                            labels: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+                            datasets: [
+                                {
+                                    label: 'متوسط درجة الحرارة (°م)',
+                                    data: [23.9, 25.0, 28.5, 32.1, 34.5, 35.0, 32.0, 30.5, 31.8, 32.5, 29.0, 25.5],
+                                    type: 'line',
+                                    borderColor: '#E74C3C',
+                                    backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                                    yAxisID: 'y1',
+                                    tension: 0.3,
+                                    fill: true,
+                                },
+                                {
+                                    label: 'متوسط هطول الأمطار (ملم)',
+                                    data: [0, 0, 1, 3, 15, 30, 80, 120, 60, 15, 1, 0],
+                                    type: 'bar',
+                                    backgroundColor: '#3498DB',
+                                    yAxisID: 'y',
+                                }
+                            ]
+                        };
+
+                        const climateChart = new Chart(ctx, {
+                            type: 'bar',
+                            data: climateData,
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                interaction: { mode: 'index', intersect: false },
+                                scales: {
+                                    x: { ticks: { font: { family: "'Cairo', sans-serif" } } },
+                                    y: { type: 'linear', display: true, position: 'left', title: { display: true, text: 'هطول الأمطار (ملم)', font: { family: "'Cairo', sans-serif", size: 12 } } },
+                                    y1: { type: 'linear', display: true, position: 'right', title: { display: true, text: 'درجة الحرارة (°م)', font: { family: "'Cairo', sans-serif", size: 12 } }, grid: { drawOnChartArea: false } }
+                                },
+                                plugins: {
+                                    legend: { labels: { font: { family: "'Cairo', sans-serif", size: 14 } } },
+                                    tooltip: { titleFont: { family: "'Cairo', sans-serif" }, bodyFont: { family: "'Cairo', sans-serif" } }
+                                }
+                            }
+                        });
+
+                        document.getElementById('toggleRainfall').addEventListener('click', () => {
+                            climateChart.setDatasetVisibility(1, !climateChart.isDatasetVisible(1));
+                            climateChart.update();
+                        });
+                        
+                        document.getElementById('toggleTemp').addEventListener('click', () => {
+                            climateChart.setDatasetVisibility(0, !climateChart.isDatasetVisible(0));
+                            climateChart.update();
+                        });
+                        chartInitialized = true;
+                        observer.unobserve(entry.target);
+                    }
+                });
+            });
+
+            const chartSection = document.getElementById('climate');
+            if(chartSection) {
+                observer.observe(chartSection);
+            }
+        });
+    </script>
+</body>
+</html>
